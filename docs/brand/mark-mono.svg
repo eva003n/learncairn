@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Three stacked stones">
+  <rect x="22" y="8" width="22" height="14" rx="7" fill="#1B2A33"/>
+  <rect x="12" y="25" width="35" height="14" rx="7" fill="#1B2A33"/>
+  <rect x="8" y="42" width="48" height="14" rx="7" fill="#1B2A33"/>
+</svg>
