@@ -1,0 +1,182 @@
+@import "tailwindcss";
+
+/* Tokens come from docs/BRANDING.md. Use the role tokens, not the raw colours. */
+:root {
+  --color-mist: #f3f6f6;
+  --color-slate: #1b2a33;
+  --color-stone: #5a6972;
+  --color-lake: #0f5c63;
+  --color-lichen: #d9e35b;
+
+  --background: var(--color-mist);
+  --foreground: var(--color-slate);
+  --muted-foreground: var(--color-stone);
+  --primary: var(--color-lake);
+  --primary-foreground: var(--color-mist);
+  --highlight: var(--color-lichen);
+  --highlight-foreground: var(--color-slate);
+
+  --card: #ffffff;
+  --primary-hover: #0b474d;
+  --border: #d3dbdd;
+  --input: #7a8990;
+  --destructive: #b3261e;
+  --destructive-foreground: var(--color-mist);
+  --success: #2b6b3f;
+
+  --radius-control: 8px;
+  --radius-card: 12px;
+
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-card: var(--card);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --font-sans: var(--font-atkinson), system-ui, sans-serif;
+  --font-heading: var(--font-bricolage), var(--font-atkinson), sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+@layer base {
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-atkinson), system-ui, sans-serif;
+    font-size: 1rem;
+    line-height: 1.5rem;
+    /* "anywhere" also lets flex and grid items shrink below a long word. */
+    overflow-wrap: anywhere;
+  }
+  h1, h2, h3 { font-family: var(--font-bricolage), sans-serif; }
+  button, summary, select { cursor: pointer; }
+  [aria-disabled="true"] { cursor: default; }
+}
+
+@utility text-display {
+  font-family: var(--font-bricolage), sans-serif;
+  font-weight: 700;
+  font-size: 2rem;
+  line-height: 2.25rem;
+  @variant sm { font-size: 2.5rem; line-height: 2.75rem; }
+}
+@utility text-h1 {
+  font-family: var(--font-bricolage), sans-serif;
+  font-weight: 700;
+  font-size: 1.75rem;
+  line-height: 2.125rem;
+  @variant sm { font-size: 2rem; line-height: 2.375rem; }
+}
+@utility text-h2 {
+  font-family: var(--font-bricolage), sans-serif;
+  font-weight: 600;
+  font-size: 1.5rem;
+  line-height: 1.875rem;
+}
+@utility text-h3 {
+  font-family: var(--font-bricolage), sans-serif;
+  font-weight: 600;
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+}
+@utility text-lesson { font-size: 1.125rem; line-height: 1.875rem; }
+@utility text-small { font-size: 0.875rem; line-height: 1.25rem; }
+
+@utility page {
+  width: 100%;
+  max-width: 1168px;
+  margin-inline: auto;
+  padding-inline: 16px;
+  @variant sm { padding-inline: 24px; }
+}
+@utility card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  @variant sm { padding: 24px; }
+}
+@utility link {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  &:hover { color: var(--primary-hover); text-decoration-thickness: 2px; }
+}
+@utility control {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  background: var(--card);
+  border: 1px solid var(--input);
+  border-radius: 8px;
+  &[aria-invalid="true"] { border: 2px solid var(--destructive); padding: 8px 11px; }
+}
+
+/* Fades are the only motion: menus, dialogs and notices. */
+@utility fade-in {
+  opacity: 1;
+  transition: opacity 150ms ease-out;
+  @starting-style { opacity: 0; }
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+dialog::backdrop { background: rgb(27 42 51 / 0.5); }
+
+.lesson-content {
+  max-width: 44rem; /* About 68 characters. */
+  font-size: 1.125rem;
+  line-height: 1.875rem;
+  overflow-wrap: anywhere;
+
+  > * + * { margin-top: 16px; }
+  > :is(h2, h3, h4, h5, h6) { margin-top: 32px; font-family: var(--font-bricolage), sans-serif; font-weight: 600; }
+  > :first-child { margin-top: 0; }
+  h2 { font-size: 1.5rem; }
+  h3 { font-size: 1.125rem; line-height: 1.5rem; }
+  > h3 { margin-top: 24px; }
+  h4, h5, h6 { font-size: 1rem; line-height: 1.5rem; }
+  ul, ol { padding-left: 20px; }
+  ul { list-style: disc; }
+  ol { list-style: decimal; }
+  li + li { margin-top: 8px; }
+  a { color: var(--primary); text-decoration: underline; }
+  blockquote { border-left: 2px solid var(--input); padding-left: 16px; }
+  img { max-width: 100%; height: auto; }
+  code { font-family: var(--font-mono); font-size: 0.9375rem; }
+  pre, .table-scroll {
+    overflow-x: auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  pre { padding: 16px; line-height: 1.625rem; overflow-wrap: normal; }
+  table { width: 100%; font-size: 1rem; line-height: 1.5rem; overflow-wrap: normal; }
+  th, td { padding: 8px 16px; text-align: left; }
+  th { border-bottom: 1px solid var(--input); }
+  tr + tr td { border-top: 1px solid var(--border); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
