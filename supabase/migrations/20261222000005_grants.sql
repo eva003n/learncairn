@@ -20,7 +20,6 @@ grant select on public.profiles, public.instructors, public.categories,
   public.courses, public.modules, public.lessons to anon, authenticated;
 grant select on public.lesson_contents, public.lesson_resources,
   public.enrollments to authenticated;
-g
 grant update (display_name) on public.profiles to authenticated;
 grant update (headline, bio) on public.instructors to authenticated;
 
