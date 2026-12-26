@@ -146,6 +146,7 @@ The server requests a signed link that expires after 60 seconds. Supabase create
 - **Video links:** accept only `https` YouTube and Vimeo addresses, extract the video ID, and build the embed address ourselves.
 - **Errors:** actions return a field error, a "not found", or a general message. Log database errors on the server; don't show them to users.
 - **Blocked updates:** RLS makes a forbidden update affect zero rows without an error. Always request the updated row and treat none as "not found".
+- **Account privacy:** Sign up, log in and password reset give the same answer whether or not an email has an account (`src/features/auth/auth-errors.ts`). This relies on **Confirm email** and **Enable phone confirmations** both being on in Supabase.
 - **Own drafts:** RLS lets instructors read their drafts, so public pages also filter on `is_published`. Otherwise an owner would see drafts in the catalog and in lesson counts.
 - **Caching:** render pages that depend on the user on every request. Don't put user-specific data in a shared cache. The catalog is also uncached in Part 1, to keep publishing immediate.
 
@@ -179,7 +180,8 @@ The access tests check the SQL, not a Supabase project. After deploying, repeat 
 - A signed link can be shared during its 60 seconds.
 - An enrolled learner can always copy content they can see.
 - YouTube and Vimeo control who can watch a video. Learncairn hides the link, not the video itself.
-- Email confirmation is off in the preview, so email addresses aren't verified.
+- Email confirmation needs custom SMTP. Supabase's built-in service emails only the project's own team.
+- Response times, and direct calls to Supabase, may still hint at whether an email has an account.
 - There is no rate limiting beyond what Supabase and Vercel provide.
 
 ## 11. Sources

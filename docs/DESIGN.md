@@ -177,6 +177,8 @@ Lichen marks only the logo, the Enrolled badge and, later, progress.
 | Wrong file type | Use a PDF, ZIP, TXT, CSV, PNG or JPEG file. |
 | Upload failed | The upload didn't finish. Check your connection and try again. |
 | Save failed | Your changes weren't saved. Try again. |
+| Log in failed | That email and password don't match an account. Check both and try again. If you've just signed up, confirm your email first. |
+| Signed up | Check your email. If that email is new to Learncairn, we've sent it a link to confirm your account. |
 | Unpublish with learners | 48 learners will lose access until you publish this course again. |
 
 Keep what the user typed after any error. Other wording is in the Voice section of [BRANDING.md](BRANDING.md#voice).

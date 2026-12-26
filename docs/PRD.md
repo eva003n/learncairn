@@ -143,7 +143,7 @@ Deploy at step 1, so hosting problems don't appear on the last day. The deadline
 
 | Item | Plan |
 |---|---|
-| Email confirmation depends on Supabase's built-in email service, which is meant for testing | Turn confirmation off for the preview and list it as a known limitation |
+| Email confirmation depends on Supabase's built-in email service, which is meant for testing | Keep confirmation on, because turning it off reveals which emails have accounts. Set up custom SMTP so that anyone can confirm |
 | Anyone can become an instructor | Accepted for an open marketplace; there is no moderation in Part 1 |
 | **Open:** what do Parts 2 and 3 require? | Revisit scope when those briefs arrive |
 | **Open:** are the five starting categories right? Programming, Data, Design, Business, Languages | Decide before writing seed data |
