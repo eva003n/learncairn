@@ -1,6 +1,6 @@
 import { Alert, Check } from "./icons";
 
-export type NoticeContent = { kind: "success" | "error"; text: string } | null;
+export type NoticeContent = { kind: "success" | "error" | "info"; text: string } | null;
 
 /**
  * The live region stays on the page while its content changes, because screen
@@ -12,7 +12,7 @@ export function Notice({ notice, className = "" }: { notice: NoticeContent; clas
       {notice ? (
         <p
           className={`fade-in flex gap-2 rounded-control border bg-card px-4 py-3 ${
-            notice.kind === "success" ? "border-success text-success" : "border-destructive text-destructive"
+            { success: "border-success text-success", error: "border-destructive text-destructive", info: "border-primary text-primary" }[notice.kind]
           }`}
         >
           {notice.kind === "success" ? <Check className="mt-0.5 size-5" /> : <Alert className="mt-0.5 size-5" />}

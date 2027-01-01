@@ -27,14 +27,17 @@ export async function getMyCourses(viewer: Viewer) {
         id, slug, title, summary, level, enrollment_count,
         categories(name),
         instructors(profiles(display_name)),
-        modules(id, lessons(id))
+        modules(id, title, lessons(id, title), quizzes(id))
       )
     `)
     .eq("learner_id", viewer.id)
     .eq("courses.is_published", true)
     .eq("courses.modules.is_published", true)
     .eq("courses.modules.lessons.is_published", true)
+    .eq("courses.modules.quizzes.is_published", true)
+    .order("position", { referencedTable: "courses.modules" })
+    .order("position", { referencedTable: "courses.modules.lessons" })
     .order("enrolled_at", { ascending: false });
   if (error) throw error;
-  return data.map((row) => toCard(row.courses));
+  return data.map((row) => ({ ...toCard(row.courses), modules: row.courses.modules }));
 }

@@ -36,6 +36,23 @@ const components: Components = {
   ),
 };
 
+// Text written by an AI: no links or images, which could send what it knows to another site.
+const chatComponents: Components = {
+  ...components,
+  a: ({ children }) => <>{children}</>,
+  img: () => null,
+  pre: ({ children }) => <pre tabIndex={0} role="group" aria-label="Code in the answer">{children}</pre>,
+  table: ({ children }) => <div className="table-scroll" tabIndex={0} role="group" aria-label="Table in the answer"><table>{children}</table></div>,
+};
+
+export function ChatMarkdown({ children }: { children: string }) {
+  return (
+    <div className="lesson-content chat-content">
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={chatComponents}>{children}</ReactMarkdown>
+    </div>
+  );
+}
+
 export function Markdown({ children }: { children: string }) {
   return (
     <div className="lesson-content">

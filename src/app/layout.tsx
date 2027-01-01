@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { Atkinson_Hyperlegible, Bricolage_Grotesque } from "next/font/google";
 import type { ReactNode } from "react";
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage" });
@@ -20,10 +18,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-20 focus:rounded-control focus:bg-card focus:px-4 focus:py-3 focus:font-bold focus:text-primary">
           Skip to main content
         </a>
-        <SiteHeader />
-        <div id="phone-menu" />
-        <main id="main" tabIndex={-1} className="page flex-1 pt-12 outline-none">{children}</main>
-        <SiteFooter />
+        {children}
       </body>
     </html>
   );

@@ -1,6 +1,8 @@
 const styles = {
   Draft: "border-muted text-muted",
   Published: "border-success text-success",
+  Passed: "border-success text-success",
+  "Not passed": "border-destructive text-destructive",
   Enrolled: "border-transparent bg-highlight text-highlight-foreground",
 };
 

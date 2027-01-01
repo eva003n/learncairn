@@ -11,7 +11,10 @@ export async function createDatabase({ seed = false } = {}) {
   for (const file of readdirSync(join(root, "supabase/migrations")).sort()) {
     await db.exec(read(`supabase/migrations/${file}`));
   }
-  if (seed) await db.exec(read("supabase/seed.sql"));
+  if (seed) {
+    await db.exec(read("supabase/seed.sql"));
+    await db.exec(read("supabase/seed_part2.sql"));
+  }
   return db;
 }
 

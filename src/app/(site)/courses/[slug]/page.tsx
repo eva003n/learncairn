@@ -9,6 +9,10 @@ import { getViewer } from "@/features/auth/queries";
 import { getCourse } from "@/features/catalog/queries";
 import { EnrollButton } from "@/features/enrollment/enroll-button";
 import { isEnrolled } from "@/features/enrollment/queries";
+import { StepMark } from "@/features/classroom/step-mark";
+import { courseProgress, moduleStatus, NO_RECORDS } from "@/features/progress/progress";
+import { getRecords } from "@/features/progress/queries";
+import { Stones } from "@/features/progress/stones";
 import { levelLabel, plural } from "@/lib/text";
 
 export async function generateMetadata({ params }: PageProps<"/courses/[slug]">): Promise<Metadata> {
@@ -23,7 +27,9 @@ export default async function CoursePage({ params }: PageProps<"/courses/[slug]"
   const isOwner = viewer?.id === course.instructorId;
   const enrolled = await isEnrolled(viewer, course.id);
   const path = `/courses/${course.slug}`;
-  const firstLesson = course.modules.flatMap((module) => module.lessons)[0];
+  const records = enrolled ? await getRecords(viewer, [course.id]) : null;
+  const progress = courseProgress(course, records ?? NO_RECORDS);
+  const { next } = progress;
 
   return (
     <div className="grid gap-x-12 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_auto_1fr]">
@@ -38,15 +44,24 @@ export default async function CoursePage({ params }: PageProps<"/courses/[slug]"
         )}
       </div>
 
-      <aside aria-label="Enrollment" className="card mt-8 lg:mt-0">
+      <aside aria-label={enrolled ? "Your progress" : "Enrollment"} className="card mt-8 lg:mt-0">
         {isOwner ? (
           <ButtonLink href={`/studio/courses/${course.id}`} variant="primary" className="w-full">Edit course</ButtonLink>
         ) : enrolled ? (
           <>
             <Badge status="Enrolled" />
-            {firstLesson ? (
-              <ButtonLink href={`${path}/lessons/${firstLesson.id}`} variant="primary" className="mt-4 w-full">Go to first lesson</ButtonLink>
+            {progress.moduleCount > 0 ? (
+              <div className="mt-4 flex items-center gap-5">
+                <Stones done={progress.finishedModules} total={progress.moduleCount} />
+                <div>
+                  <p><strong className="text-h2">{progress.percent}%</strong> complete</p>
+                  <p className="text-small text-muted">{progress.finishedModules} of {plural(progress.moduleCount, "module")} finished</p>
+                </div>
+              </div>
             ) : null}
+            {next ? (
+              <ButtonLink href={next.href} variant="primary" className="mt-4 w-full">{progress.started ? "Continue" : "Start"}: {next.title}</ButtonLink>
+            ) : progress.finished ? <p className="mt-4 font-bold">You finished this course.</p> : null}
           </>
         ) : viewer?.role === "instructor" ? (
           <p className="font-bold">Enroll with a learner account</p>
@@ -58,7 +73,7 @@ export default async function CoursePage({ params }: PageProps<"/courses/[slug]"
         <div className="mt-4 flex flex-col gap-1">
           <p>Free</p>
           <p>{course.enrollmentCount.toLocaleString("en")} enrolled</p>
-          <p>{plural(course.moduleCount, "module")}, {plural(course.lessonCount, "lesson")}</p>
+          <p>{plural(course.moduleCount, "module")}, {plural(course.lessonCount, "lesson")}{progress.quizCount > 0 ? `, ${progress.quizCount} ${progress.quizCount === 1 ? "quiz" : "quizzes"}` : ""}</p>
         </div>
       </aside>
 
@@ -69,15 +84,22 @@ export default async function CoursePage({ params }: PageProps<"/courses/[slug]"
             <p>No modules are published yet.</p>
           ) : (
             <Trail>
-              {course.modules.map((module, index) => (
-                <TrailStep key={module.id} number={index + 1}>
+              {progress.modules.map((module) => (
+                <TrailStep key={module.id} number={module.number} done={enrolled && module.finished}>
                   <div className="pb-6 pl-14 group-last:pb-0">
-                    <h3 className="py-2 text-h3">{module.title}</h3>
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-4 py-2">
+                      <h3 className="text-h3">{module.title}</h3>
+                      {enrolled ? <p className="text-small text-muted">{moduleStatus(module)}</p> : null}
+                    </div>
                     <ol>
-                      {module.lessons.map((lesson, lessonIndex) => (
-                        <li key={lesson.id} className="flex items-center gap-4 border-t border-border py-2.5">
-                          <span className="w-6 shrink-0 text-muted">{index + 1}.{lessonIndex + 1}</span>
-                          <Link href={`${path}/lessons/${lesson.id}`} className="link min-w-0">{lesson.title}</Link>
+                      {module.steps.map((step) => (
+                        <li key={step.id} className="flex items-center gap-3 border-t border-border">
+                          {enrolled ? <StepMark done={step.done} /> : null}
+                          <span className="w-6 shrink-0 text-muted">{step.number}</span>
+                          <Link href={step.href} className="link flex min-h-11 min-w-0 items-center">{step.kind === "quiz" ? "Module quiz" : step.title}</Link>
+                          {step.kind === "quiz" && step.done ? (
+                            <span className="ml-auto shrink-0 text-small text-muted">Passed, {records?.quizzes.get(step.id)}%</span>
+                          ) : null}
                           {enrolled || isOwner ? null : (
                             <span className="ml-auto flex shrink-0 items-center gap-1 text-small text-muted"><Lock className="size-4" /> Locked</span>
                           )}

@@ -9,7 +9,7 @@ export function SiteFooter() {
           <Mark mono className="size-6" />
           Learncairn. Follow those who&apos;ve been there.
         </p>
-        <Link href="/courses" className="link self-start sm:self-center">Courses</Link>
+        <Link href="/courses" className="link inline-flex min-h-11 items-center self-start sm:self-center">Courses</Link>
       </div>
     </footer>
   );

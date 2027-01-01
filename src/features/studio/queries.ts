@@ -24,7 +24,7 @@ export async function getOwnCourse(viewer: Viewer, id: string) {
     .from("courses")
     .select(`
       id, slug, title, summary, description, category_slug, level, is_published, enrollment_count,
-      modules(id, title, is_published, lessons(id, title, is_published))
+      modules(id, title, is_published, lessons(id, title, is_published), quizzes(id, is_published, quiz_questions(id)))
     `)
     .eq("id", id)
     .eq("instructor_id", viewer.id)

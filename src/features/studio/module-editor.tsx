@@ -3,15 +3,17 @@
 import Link from "next/link";
 import { startTransition, useOptimistic, useRef, useState, useTransition, type FormEvent } from "react";
 import { Badge } from "@/components/badge";
-import { Button, IconButton } from "@/components/button";
+import { Button, ButtonLink, IconButton } from "@/components/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Disclosure } from "@/components/disclosure";
 import { TextField } from "@/components/field";
-import { ArrowDown, ArrowUp, More } from "@/components/icons";
+import { ArrowDown, ArrowUp, More, Quiz } from "@/components/icons";
 import { Notice, type NoticeContent } from "@/components/notice";
 import { menuItem, menuPanel } from "@/components/styles";
 import { Trail, TrailStep } from "@/components/trail";
+import { addQuiz } from "@/features/quizzes/actions";
 import { failure, SAVE_FAILED, type FormState } from "@/lib/form-state";
+import { plural } from "@/lib/text";
 import { addItem, deleteItem, renameModule, reorder, setPublished } from "./actions";
 import type { OwnModule } from "./queries";
 
@@ -80,6 +82,7 @@ export function ModuleEditor({ courseId, modules: saved }: { courseId: string; m
   const [form, setForm] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<{ kind: Kind; item: Item } | null>(null);
   const [deletePending, startDelete] = useTransition();
+  const [quizPending, startQuiz] = useTransition();
   const heading = useRef<HTMLHeadingElement>(null);
 
   const show = (result: FormState) =>
@@ -220,6 +223,24 @@ export function ModuleEditor({ courseId, modules: saved }: { courseId: string; m
                     ))}
                   </ol>
                 ) : null}
+                {module.quizzes ? (
+                  <div className={`${row} border-t border-border py-3`}>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <Quiz className="size-5 text-primary" />
+                      <div>
+                        <p className="font-bold">Module quiz</p>
+                        <p className="text-small text-muted">{plural(module.quizzes.quiz_questions.length, "question")} in the bank</p>
+                        {module.quizzes.is_published && !module.is_published ? (
+                          <p className="text-small text-muted">Hidden because its module is a draft.</p>
+                        ) : null}
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Badge status={module.quizzes.is_published ? "Published" : "Draft"} />
+                      <ButtonLink href={`/studio/quizzes/${module.quizzes.id}`} aria-label={`Edit quiz for ${module.title}`}>Edit quiz</ButtonLink>
+                    </div>
+                  </div>
+                ) : null}
                 {form === `add:${module.id}` ? (
                   <TitleForm
                     id={`new-lesson-${module.id}`} label="Lesson title" action="Add lesson" pendingLabel="Adding…"
@@ -227,12 +248,25 @@ export function ModuleEditor({ courseId, modules: saved }: { courseId: string; m
                     onDone={closeForm(`add-lesson-${module.id}`)}
                   />
                 ) : (
-                  <Button
-                    id={`add-lesson-${module.id}`} className="mt-2"
-                    aria-label={`Add lesson to ${module.title}`} onClick={() => setForm(`add:${module.id}`)}
-                  >
-                    Add lesson
-                  </Button>
+                  <div className="mt-2 flex flex-wrap gap-3">
+                    <Button
+                      id={`add-lesson-${module.id}`}
+                      aria-label={`Add lesson to ${module.title}`} onClick={() => setForm(`add:${module.id}`)}
+                    >
+                      Add lesson
+                    </Button>
+                    {module.quizzes ? null : (
+                      <Button
+                        aria-label={`Add quiz to ${module.title}`} pending={quizPending}
+                        onClick={() => startQuiz(async () => {
+                          const result = await addQuiz(module.id);
+                          if (result) show(result);
+                        })}
+                      >
+                        Add quiz
+                      </Button>
+                    )}
+                  </div>
                 )}
               </div>
             </TrailStep>
@@ -246,7 +280,7 @@ export function ModuleEditor({ courseId, modules: saved }: { courseId: string; m
           body={
             deleting.kind === "lesson"
               ? `"${deleting.item.title}" and its files will be deleted. You can't undo this.`
-              : `"${deleting.item.title}", its lessons and their files will be deleted. You can't undo this.`
+              : `"${deleting.item.title}", its lessons, quiz and files will be deleted. You can't undo this.`
           }
           action={`Delete ${deleting.kind}`}
           pendingLabel="Deleting…"

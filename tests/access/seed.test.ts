@@ -16,4 +16,9 @@ it("loads the seed data with the expected public counts", async () => {
     { slug: "everyday-spanish-for-complete-beginners", enrolled: 27, modules: 5, lessons: 20 },
     { slug: "designing-accessible-forms", enrolled: 0, modules: 4, lessons: 14 },
   ]);
+  const quizzes = await as(db, null, (run) => run(
+    "select m.title, q.questions_per_attempt as per from quizzes q join modules m on m.id = q.module_id order by m.position"));
+  expect(quizzes).toEqual([{ title: "Ask your first question", per: 5 }, { title: "Summarise what you found", per: 5 }]);
+  const { rows: banks } = await db.query("select count(*)::int as n, count(distinct prompt)::int as prompts from quiz_questions group by quiz_id order by n");
+  expect(banks).toEqual([{ n: 8, prompts: 8 }, { n: 12, prompts: 12 }]);
 }, 60_000);

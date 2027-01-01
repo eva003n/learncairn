@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Tick } from "./icons";
 
 /** Numbered steps joined by a vertical line. The line stops at the last number. */
 export function Trail({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -6,8 +7,8 @@ export function Trail({ children, className = "" }: { children: ReactNode; class
 }
 
 export function TrailStep({
-  number, small = false, line = "", children,
-}: { number: number; small?: boolean; line?: string; children: ReactNode }) {
+  number, small = false, line = "", done = false, children,
+}: { number: number; small?: boolean; line?: string; done?: boolean; children: ReactNode }) {
   return (
     <li className="group relative">
       <span
@@ -16,11 +17,11 @@ export function TrailStep({
       />
       <span
         aria-hidden="true"
-        className={`absolute top-0 left-0 flex items-center justify-center rounded-full border-2 border-primary font-bold text-primary ${
-          small ? "size-8 bg-background" : "size-10 bg-card text-lg"
+        className={`absolute top-0 left-0 flex items-center justify-center rounded-full border-2 border-primary font-bold ${small ? "size-8" : "size-10 text-lg"} ${
+          done ? "bg-primary text-primary-foreground" : small ? "bg-background text-primary" : "bg-card text-primary"
         }`}
       >
-        {number}
+        {done ? <Tick className={small ? "size-4" : "size-5"} /> : number}
       </span>
       {children}
     </li>

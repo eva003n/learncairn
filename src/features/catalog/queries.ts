@@ -74,11 +74,12 @@ export const getCourse = cache(async (slug: string) => {
       id, slug, title, summary, description, level, is_published, enrollment_count, instructor_id,
       categories(name),
       instructors(headline, bio, profiles(display_name)),
-      modules(id, title, lessons(id, title))
+      modules(id, title, lessons(id, title), quizzes(id))
     `)
     .eq("slug", slug)
     .eq("modules.is_published", true)
     .eq("modules.lessons.is_published", true)
+    .eq("modules.quizzes.is_published", true)
     .order("position", { referencedTable: "modules" })
     .order("position", { referencedTable: "modules.lessons" })
     .maybeSingle();
