@@ -1,5 +1,7 @@
 -- Synthetic demo data for Part 2: two quizzes and one longer lesson in the SQL course.
 -- Run once, after seed.sql. It also works on a database that already had Part 1's data.
+-- One block, because the Supabase CLI runs a file as a single statement.
+do $seed$ begin
 
 update public.lesson_contents lc set body_markdown = $md$A list of orders answers one question at a time. `GROUP BY` sorts the rows into groups, so one query can answer the same question for every city.
 
@@ -104,3 +106,5 @@ join public.quizzes q on q.module_id = m.id;
 
 update public.quizzes set is_published = true
 where module_id in (select id from public.modules where course_id = 'c0000000-0000-4000-8000-000000000001');
+
+end $seed$;

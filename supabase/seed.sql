@@ -2,6 +2,8 @@
 -- Seeded users have no password and use example.com addresses, so nobody can log
 -- in as them. Sign up through the app to get a working account.
 -- Run once, on a database that has the migrations and no other data.
+-- One block, because the Supabase CLI runs a file as a single statement.
+do $seed$ begin
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -257,3 +259,5 @@ select ('b0000000-0000-4000-8000-' || lpad(learner::text, 12, '0'))::uuid,
   ('c0000000-0000-4000-8000-' || lpad(c.course::text, 12, '0'))::uuid
 from (values (1, 48), (2, 63), (3, 31), (4, 12), (5, 27)) as c (course, learners)
 cross join lateral generate_series(1, c.learners) as learner;
+
+end $seed$;

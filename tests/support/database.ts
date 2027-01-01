@@ -12,8 +12,9 @@ export async function createDatabase({ seed = false } = {}) {
     await db.exec(read(`supabase/migrations/${file}`));
   }
   if (seed) {
-    await db.exec(read("supabase/seed.sql"));
-    await db.exec(read("supabase/seed_part2.sql"));
+    // query, not exec: like the Supabase CLI, it accepts only one statement.
+    await db.query(read("supabase/seed.sql"));
+    await db.query(read("supabase/seed_part2.sql"));
   }
   return db;
 }
