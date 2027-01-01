@@ -1,6 +1,6 @@
 # Learncairn: Database Design
 
-**Status:** Draft, 2026-12-22. Covers Part 1.
+**Status:** Sections 1 to 6 cover Part 1 (2026-12-22). Section 7 covers Part 2 (2027-01-01).
  Related: [PRD](PRD.md), [Architecture](ARCHITECTURE.md).
 
 The database is Supabase Postgres. It is the security boundary: every rule about who can see or change data is enforced here, so it holds even if someone skips the website and calls the API directly.
@@ -228,3 +228,70 @@ Some things are left out on purpose (D7):
 The original design SQL was run in PGlite, an in-memory Postgres, with minimal stand-ins for Supabase's `auth` and `storage` schemas. Result on 2026-12-22: **94 checks passed, 0 failed**, including all five Part 1 security checks from the brief.
 
 This checks the SQL and the access rules. It does **not** replace testing on the real Supabase project, which the brief requires. The repository repeats these checks with `pnpm test`; results are in [TEST_NOTES.md](TEST_NOTES.md). See the test plan in [ARCHITECTURE.md](ARCHITECTURE.md#8-testing).
+
+## 7. Part 2: progress, quizzes and tutor
+
+```mermaid
+erDiagram
+    PROFILES ||--o{ LESSON_PROGRESS : "completes"
+    PROFILES ||--o{ LESSON_BOOKMARKS : "saves"
+    PROFILES ||--o{ LESSON_NOTES : "writes"
+    LESSONS ||--o{ LESSON_PROGRESS : ""
+    LESSONS ||--o{ LESSON_BOOKMARKS : ""
+    LESSONS ||--o{ LESSON_NOTES : ""
+    MODULES ||--o| QUIZZES : "ends with"
+    QUIZZES ||--o{ QUIZ_QUESTIONS : "bank"
+    QUIZZES ||--o{ QUIZ_ATTEMPTS : ""
+    PROFILES ||--o{ QUIZ_ATTEMPTS : "takes"
+    QUIZ_ATTEMPTS ||--o{ QUIZ_ATTEMPT_QUESTIONS : "drawn questions"
+    LESSONS ||--o{ TUTOR_MESSAGES : ""
+    LESSONS ||--o{ FLASHCARD_SETS : ""
+    PROFILES ||--o{ TUTOR_REQUESTS : "counts"
+```
+
+Chat messages and flashcards also belong to one learner each.
+
+### 7.1 Tables
+
+[`20270101000001_classroom_tables.sql`](../supabase/migrations/20270101000001_classroom_tables.sql)
+
+| Decision | Why |
+|---|---|
+| Progress, bookmarks, notes and flashcards have one row per learner and lesson | Two clicks can't create a duplicate. |
+| Percentages aren't stored | They are worked out from what is published now, so they stay right when a course changes. |
+| A quiz belongs to a module, with at most one each | It is always the module's last step. |
+| An attempt copies its questions, deadline and pass mark | Editing a quiz can't change an attempt that has started, or a past score. |
+| `tutor_requests` is separate from the chat | Clearing the chat doesn't reset the limit. |
+
+### 7.2 Quiz engine
+
+[`20270101000002_quiz_engine.sql`](../supabase/migrations/20270101000002_quiz_engine.sql)
+
+| Function | What it does |
+|---|---|
+| `start_quiz_attempt` | Checks enrollment, publication, earlier passes and the limit. Draws and shuffles the questions. Returns the open attempt if there is one |
+| `get_quiz_attempt` | Returns the learner's own attempt. Adds right or wrong after submission, and answers only after a pass |
+| `save_quiz_answer` | Saves one choice. Returns `saved`, `late` or `closed` |
+| `submit_quiz_attempt` | Grades the saved answers. Calling it again changes nothing |
+| `close_expired_attempts` | Grades the learner's attempts that ran out while they were away |
+| `claim_tutor_request` | Checks lesson access and allows 4 tutor requests a minute and 25 a day |
+
+- These are `security definer` functions, because learners can't read the answers themselves. Each one checks the caller first.
+- **The pass check uses the exact fraction.** The score shown is rounded down, so a fail is never displayed as the pass mark.
+- **Time comes from the database** and row locks stop two requests racing past the deadline or the attempt limit.
+- A trigger stops a published quiz having fewer questions than one attempt needs.
+
+### 7.3 Access
+
+[`20270101000003_classroom_access.sql`](../supabase/migrations/20270101000003_classroom_access.sql)
+
+| Data | Visitor | Enrolled learner | Owning instructor | Other instructor |
+|---|---|---|---|---|
+| Progress, bookmarks, notes, chat, flashcards | None | Own only | None | None |
+| Quiz settings | Read if visible | Read if visible | Read, edit | Read if visible |
+| Question bank | None | None | Read, edit | None |
+| Attempts and scores | None | Read own | None | None |
+| Drawn questions | None | Only through `get_quiz_attempt` | None | None |
+| Tutor request log | None | None | None | None |
+
+Nobody can write a score, a deadline or an attempt through the API: there is no grant for it. Writing progress, notes or chat needs access to the lesson at that moment.

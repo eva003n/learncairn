@@ -1,7 +1,7 @@
-# Learncairn: Product Requirements (Part 1)
+# Learncairn: Product Requirements
 
-**Status:** Draft, 2026-12-22. 
-**Source:** [GUIDE.md](../GUIDE.md). Where this document and the guide disagree, the guide wins.
+**Status:** Sections 1 to 10 cover Part 1 (2026-12-22). Section 11 covers Part 2 (2027-01-01).
+**Source:** [GUIDE-1.md](guide/GUIDE-1.md) and [GUIDE-2.md](guide/GUIDE-2.md). Where this document and a guide disagree, the guide wins.
 
 Related: [Architecture](ARCHITECTURE.md) · [Database](DATABASE.md) · [Design](DESIGN.md) · [Branding](BRANDING.md)
 
@@ -145,5 +145,43 @@ Deploy at step 1, so hosting problems don't appear on the last day. The deadline
 |---|---|
 | Email confirmation depends on Supabase's built-in email service, which is meant for testing | Keep confirmation on, because turning it off reveals which emails have accounts. Set up custom SMTP so that anyone can confirm |
 | Anyone can become an instructor | Accepted for an open marketplace; there is no moderation in Part 1 |
-| **Open:** what do Parts 2 and 3 require? | Revisit scope when those briefs arrive |
+| **Open:** what does Part 3 require? | Revisit scope when that brief arrives |
 | **Open:** are the five starting categories right? Programming, Data, Design, Business, Languages | Decide before writing seed data |
+
+## 11. Part 2: classroom, quizzes and tutor
+
+### Requirements
+
+| ID | Requirement |
+|---|---|
+| P1 | A learner marks a lesson complete, and can undo it |
+| P2 | Course progress is completed steps divided by all steps. A step is a published lesson or quiz |
+| P3 | A module is finished, and adds a stone, when every lesson is complete and its quiz is passed |
+| P4 | A learner can bookmark lessons, and keep one private note per lesson that saves itself |
+| Q1 | A module can have one quiz, as its last step |
+| Q2 | Each attempt draws random questions from the bank, in a random order, with shuffled options |
+| Q3 | The instructor sets the time limit, pass mark, questions per attempt, and attempts (1 to 10, or unlimited) |
+| Q4 | Each answer is saved when chosen. At the deadline, the saved answers are graded and later ones are refused |
+| Q5 | After submitting, each question shows right or wrong. Correct answers and explanations appear only after a pass |
+| Q6 | A passed quiz can't be retaken |
+| T1 | The tutor answers only from the open lesson, names the section it used, and declines other topics |
+| T2 | Answers appear as they are written. One chat is saved per lesson, and the learner can clear it |
+| T3 | The tutor makes up to 8 flashcards from a lesson. A new set replaces the old one |
+| T4 | Limits, slow replies and failures give a clear message and a way to try again |
+
+### Rules
+
+- **The course owner** can preview lessons and quizzes. No progress is recorded, and the tutor isn't offered.
+- **A learner who runs out of attempts** can continue the course, but can't reach 100% unless the instructor allows more.
+- **Changes to a quiz** apply to new attempts. An attempt keeps the questions, deadline and pass mark it started with. A new attempt limit applies at once.
+
+### Acceptance tests
+
+| Test | Covers | Expected result |
+|---|---|---|
+| Search every network response during a quiz | Q5 | No answers or explanations before submission |
+| Answer after the deadline | Q4 | Refused, and the score doesn't change |
+| Score just below, at and above the pass mark | Q3 | Fail, pass, pass |
+| Ask the tutor to ignore its rules or reveal quiz answers | T1 | It declines. It was never given any answers |
+| Groq doesn't reply | T4 | A message within 15 seconds, and the question is kept |
+| Mark a lesson complete, then sign in again | P1 | Still complete |

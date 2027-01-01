@@ -1,6 +1,6 @@
 # Learncairn: Interface Design
 
-**Status:** Draft, 2026-12-22. Covers Part 1 screens. Related: [PRD](PRD.md) · [Architecture](ARCHITECTURE.md)
+**Status:** Part 1, 2026-12-22. Part 2 is in section 8, approved 2027-01-01. Related: [PRD](PRD.md) · [Architecture](ARCHITECTURE.md)
 
 [BRANDING.md](BRANDING.md) defines the colours, fonts, logo, tokens and voice. This document says how to use them on screens. If a colour or size changes, change it there.
 
@@ -113,7 +113,7 @@ A vertical line connects the module numbers, like a trail. On phones, the enroll
 
 A list of course cards with title, instructor, and module and lesson counts, newest enrollment first. The button is **Open course**.
 
-Progress stones aren't shown in Part 1, because lesson completion isn't tracked. Don't display an empty or fake progress stack.
+Part 2 adds progress stones and bookmarks: see [section 8](#8-part-2-classroom-quizzes-and-tutor).
 
 ### Studio: course list
 
@@ -162,7 +162,7 @@ One narrow column. Signup asks for the role with two large radio options: **I wa
 | **Dialog** | Native `<dialog>`. Only for deleting, and for unpublishing a course with learners. The button names the action: "Delete lesson" |
 | **Resource row** | File name, type, size, and Download or Remove |
 
-Lichen marks only the logo, the Enrolled badge and, later, progress.
+Lichen marks only the logo, the Enrolled badge and progress.
 
 ## 6. States and wording
 
@@ -266,3 +266,33 @@ Automatic checkers find only some problems, so the manual tests still matter.
 ### Limits
 
 Learncairn can't guarantee what instructors add. A lesson may still skip a heading level or use a video without captions; the editor hints reduce this but don't prevent it.
+
+## 8. Part 2: classroom, quizzes and tutor
+
+Designs for every screen and state are in [`docs/screenshots/part-2`](screenshots/part-2). Where this section differs from section 4, this one applies.
+
+### Classroom
+
+- **A slim bar replaces the site header:** Back to course, course progress, and buttons for Contents, Tutor and Notes.
+- **From 1024px,** the lesson sits between the contents and one side panel. Below that, each panel opens over the lesson as a dialog. Escape closes it and focus returns to its button.
+- **The filled button** is **Mark as complete**, then **Next**. Focus moves to it after each change.
+- **Stones** show finished modules only, always beside the same facts in words.
+- **The tutor** names the lesson section it used and says it can make mistakes. Screen readers hear the finished answer, not each word.
+- **Notes** save after a pause and say "Saved". A failed save keeps the text and offers Try again.
+
+### Quizzes
+
+- One question at a time. Numbered buttons move between questions; filled ones have an answer.
+- **The clock** always shows the time as text. It's announced at 5 minutes, 1 minute and the end, never every second.
+- **Check your answers** comes before submitting and points out missing answers.
+- **At the deadline,** the page says the saved answers were submitted. If an answer arrived too late, the result says so.
+- Badges: **Passed** in Success, **Not passed** in Error.
+
+### H1 for each page
+
+| Page | H1 |
+|---|---|
+| Quiz start, quiz editor | Module N quiz |
+| Taking a quiz | Question N of N, then Check your answers, or Time's up |
+| Result | You passed / Not passed yet |
+| Question editor | New question / Edit question |

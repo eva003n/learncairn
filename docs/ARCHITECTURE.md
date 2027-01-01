@@ -1,6 +1,6 @@
 # Learncairn: Architecture
 
-**Status:** Draft, 2026-12-22. Describes the Part 1 system. The code is built; the Supabase project and Vercel deployment are not set up yet.
+**Status:** Part 1, 2026-12-22. Part 2, 2027-01-01.
 
 Related: [PRD](PRD.md) · [Database](DATABASE.md) · [Design](DESIGN.md)
 
@@ -15,19 +15,24 @@ flowchart LR
         P["proxy.ts: refresh session"]
         R["Server Components: read"]
         A["Server Actions: validate and write"]
+        T["Route handlers: tutor and flashcards"]
     end
     subgraph S["Supabase"]
         AU["Auth"]
         DB[("Postgres with RLS")]
         ST["Private Storage"]
     end
+    G["Groq API"]
     B --> P
     P --> R
     P --> A
+    P --> T
     P --> AU
     R --> DB
     A --> DB
     A --> ST
+    T --> DB
+    T --> G
     B -- "signed upload or download" --> ST
 ```
 
@@ -42,6 +47,7 @@ flowchart LR
 | Auth, database, files | Supabase, using `@supabase/ssr` | Required |
 | Validation | Zod | Required |
 | Markdown | `react-markdown` with `remark-gfm` | Doesn't render raw HTML by default, which blocks script injection. `remark-gfm` adds tables |
+| AI tutor | Groq, model `openai/gpt-oss-20b`, called with `fetch` | Free, fast, and supports streaming. One file, `groq.ts`, would change to switch provider |
 | Tests | Vitest and PGlite | Runs the real migrations in an in-memory Postgres, with no project needed |
 | Hosting | Vercel | Required |
 
@@ -53,15 +59,20 @@ flowchart LR
 | `/courses` | Catalog; uses `?q=`, `?category=`, `?level=` | Everyone |
 | `/courses/[slug]` | Course page | Everyone; drafts for the owner only |
 | `/courses/[slug]/lessons/[lessonId]` | Lesson, or its locked state | Everyone; content when enrolled or owner |
-| `/my-learning` | Enrolled courses | Learners |
+| `/courses/[slug]/quizzes/[quizId]` | Quiz rules, attempts and start | Enrolled learners; preview for the owner |
+| `/courses/[slug]/quizzes/[quizId]/attempts/[attemptId]` | Take the quiz, then its result | The learner who started it |
+| `/my-learning` | Enrolled courses, progress and bookmarks | Learners |
 | `/studio` | Instructor's courses | Instructors |
 | `/studio/courses/new` | New course | Instructors |
 | `/studio/courses/[id]` | Edit course, modules and order | Owner |
 | `/studio/lessons/[id]` | Edit lesson and resources | Owner |
+| `/studio/quizzes/[id]` | Quiz settings and question bank | Owner |
+| `/studio/quizzes/[id]/questions/new`, `/studio/questions/[id]` | Write a question | Owner |
 | `/studio/profile` | Headline and bio | Instructors |
 | `/login`, `/signup` | Account pages | Signed-out users |
 | `/forgot-password`, `/reset-password` | Password reset | Everyone |
 | `/auth/confirm` | Where links in emails arrive | Everyone |
+| `/api/tutor`, `/api/flashcards` | Tutor requests (POST) | Enrolled learners |
 | `/resources/[id]` | Redirects to a 60-second download link | Enrolled learners and the owner |
 
 If a draft or someone else's studio page is requested, return "not found". Don't reveal that it exists.
@@ -70,7 +81,9 @@ If a draft or someone else's studio page is requested, return "not found". Don't
 
 ```text
 src/
-  app/                 Pages and layouts
+  app/(site)/          Pages with the site header and footer
+  app/(classroom)/     Lessons and quizzes, with a slim bar instead
+  app/api/             Tutor and flashcards
   components/          Shared interface components
   features/
     auth/              Each feature holds its own:
@@ -78,11 +91,16 @@ src/
     studio/              actions.ts   writes (Server Actions)
     enrollment/          schemas.ts   Zod schemas
     lessons/
+    classroom/         Lesson layout, notes
+    progress/          Completion, bookmarks, stones
+    quizzes/           Taking, grading display, authoring
+    tutor/             Prompt, Groq client, chat, flashcards
   lib/supabase/        server.ts, client.ts, proxy.ts, generated types
   proxy.ts             Session refresh
 supabase/
   migrations/          SQL migrations
   seed.sql             Synthetic data
+  seed_part2.sql       Quizzes for the SQL course
 tests/access/          Access-rule tests
 ```
 
@@ -140,6 +158,22 @@ If the last step fails, an unused file stays in Storage. The app shows an error 
 
 The server requests a signed link that expires after 60 seconds. Supabase creates it only if RLS lets this user read the file.
 
+### Taking a quiz
+
+1. **Start** calls `start_quiz_attempt`. The database draws the questions, sets the deadline and returns the attempt, or the one still open.
+2. The page reads `get_quiz_attempt`, which leaves out the answers until the attempt is submitted.
+3. Each choice calls `save_quiz_answer`. If the connection drops, the browser keeps the answer and tries again every 3 seconds.
+4. **Submit**, or the deadline, grades the saved answers in the database. An abandoned attempt is graded the next time it's read.
+
+### Asking the tutor
+
+1. `/api/tutor` calls `claim_tutor_request`, which checks access to the lesson and the learner's limits.
+2. The server builds the prompt from the lesson, the last 6 chat messages and the question. In a long lesson it picks the sections that share most words with the question.
+3. Groq's answer is passed to the browser as it arrives, one JSON event per line. The server stops waiting after 15 seconds without a first word, 10 seconds between words, or 45 seconds in all.
+4. The question and answer are saved together. A failed question isn't saved.
+
+Flashcards use the same checks, but arrive as one set because Groq can't stream structured output.
+
 ## 7. Application rules
 
 - **Validation:** Zod schemas run in every Server Action. The browser may reuse them for faster feedback.
@@ -167,11 +201,13 @@ The access tests check the SQL, not a Supabase project. After deploying, repeat 
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | `.env.local`, Vercel | Yes |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `.env.local`, Vercel | Yes |
+| `GROQ_API_KEY` | `.env.local`, Vercel | **No.** Only the server reads it |
+| `GROQ_MODEL` (optional) | `.env.local`, Vercel | No |
 
 1. Create the Supabase project and apply the migrations.
-2. Import the GitHub repository into Vercel and add the two public variables.
+2. Import the GitHub repository into Vercel and add the variables above.
 3. Set the Vercel address as the Site URL in Supabase Auth.
-4. Push to deploy. Tag the submitted version `part-1`.
+4. Push to deploy. Tag the submitted versions `part-1` and `part-2`.
 
 `.env.example` lists these names with placeholder values. `.gitignore` must cover `.env*` except `.env.example`, and should cover `.history/`, which holds local copies of edited files.
 
@@ -182,12 +218,16 @@ The access tests check the SQL, not a Supabase project. After deploying, repeat 
 - YouTube and Vimeo control who can watch a video. Learncairn hides the link, not the video itself.
 - Email confirmation needs custom SMTP. Supabase's built-in service emails only the project's own team.
 - Response times, and direct calls to Supabase, may still hint at whether an email has an account.
-- There is no rate limiting beyond what Supabase and Vercel provide.
+- Apart from the tutor's limits, there is no rate limiting beyond what Supabase and Vercel provide.
+- The tutor can be talked out of its rules, as any AI can. That is why it is never given anything secret.
+- All learners share one Groq quota.
 
 ## 11. Sources
 
 - [Next.js: Proxy](https://nextjs.org/docs/app/api-reference/file-conventions/proxy)
 - [Vercel: Function limits](https://vercel.com/docs/functions/limitations)
+- [Groq: Text generation](https://console.groq.com/docs/text-chat)
+- [Groq: Rate limits](https://console.groq.com/docs/rate-limits)
 - [Supabase: Next.js tutorial](https://supabase.com/docs/guides/getting-started/tutorials/with-nextjs)
 - [Supabase: Securing your API](https://supabase.com/docs/guides/api/securing-your-api)
 - [Supabase: Storage access control](https://supabase.com/docs/guides/storage/security/access-control)
