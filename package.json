@@ -9,11 +9,16 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "supabase:local": "supabase start",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:access": "vitest run tests/access",
-    "test:unit": "vitest run tests/unit"
+    "test:unit": "vitest run tests/unit",
+    "db:check": "supabase db push --remote --dry-run",
+    "db:migrate": "supabase db push --remote",
+    "db:seed:part-1": "supabase db query --remote --file supabase/seed.sql",
+    "db:seed:part-2": "supabase db query --remote --file supabase/seed_part2.sql"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

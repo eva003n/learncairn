@@ -55,9 +55,17 @@ You need Node.js 20.9 or later, [pnpm](https://pnpm.io/installation), a free [Su
 
 1. Install the packages: `pnpm install`
 2. Set up the database, in one of two ways:
-   - **Supabase CLI:** run `pnpm dlx supabase init` (keep the existing files), `pnpm dlx supabase link`, then `pnpm dlx supabase db push --include-seed`.
+   - **Supabase CLI:** run `pnpm exec supabase login` and `pnpm exec supabase link`, then these in order:
+
+     | Command | Does |
+     |---|---|
+     | `pnpm db:check` | Lists the migrations that would run. Changes nothing |
+     | `pnpm db:migrate` | Runs the new migrations on your linked project |
+     | `pnpm db:seed:part-1` | Adds the Part 1 sample data. Run once, on a new database |
+     | `pnpm db:seed:part-2` | Adds the sample quizzes. Run once, after Part 1's data |
+
    - **SQL Editor:** run each file in `supabase/migrations/` in name order, then `supabase/seed.sql` and `supabase/seed_part2.sql`.
-   - **Already running Part 1?** Run only the three `20270101…` migrations, then `seed_part2.sql`.
+   - **Already running Part 1?** Run only the three `20270101…` migrations, then `seed_part2.sql`. With the CLI, skip `db:seed:part-1`.
 3. In Supabase, under **Authentication**:
    - Keep **Confirm email** and **Enable phone confirmations** on, even though the app doesn't use phones. With either one off, Supabase tells anyone who asks whether an email has an account.
    - Set up [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp). Without it, Supabase emails only members of your own Supabase organization, so nobody else can confirm an account.
